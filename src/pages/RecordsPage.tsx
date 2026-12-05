@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import RecordsView from '../components/RecordsView';
+import RecordDetailModal from '../components/RecordDetailModal';
 import LoadingScreen from '../components/LoadingScreen';
 import { fetchRecords } from '../lib/data';
 import type { BookingRecord } from '../lib/staffTypes';
@@ -9,6 +10,7 @@ import StaffHeader from '../components/StaffHeader';
 export default function RecordsPage() {
   const [records, setRecords] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<number | null>(null);
 
   useEffect(() => {
     fetchRecords()
@@ -28,9 +30,13 @@ export default function RecordsPage() {
         <StaffHeader role="Reception — Booking Records" who="[Receptionist name]" />
 
         <section className="rounded-2xl border border-sand-line bg-sand-card p-4">
-          <RecordsView records={records} />
+          <RecordsView records={records} onSelect={(r) => r.bookingId !== undefined && setSelected(r.bookingId)} />
         </section>
       </div>
+
+      {selected !== null && (
+        <RecordDetailModal bookingId={selected} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }

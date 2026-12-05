@@ -19,6 +19,15 @@ export default function FinancePage() {
 
   if (loading) return <LoadingScreen />;
 
+  // Reception money only — food & drink is an independent till, so F&B
+  // charge rows and FOOD/RST/BAR/POS walk-in sales are filtered out here.
+  // (The Records archive and the Bar & Restaurant finance view still show them.)
+  const receptionRecords = records.filter((r) => {
+    if (r.kind === 'charge') return r.category !== 'restaurant' && r.category !== 'bar';
+    if (r.kind === 'payment') return !/^(FOOD|RST|BAR|POS)-/.test(r.invoice);
+    return true;
+  });
+
   return (
     <div className="min-h-screen bg-sand font-sans text-bark">
       <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-6 lg:px-8">
@@ -27,8 +36,8 @@ export default function FinancePage() {
         </div>
         <StaffHeader role="Reception — Finance" who="[Receptionist name]" />
 
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-          <FinanceView records={records} />
+        <div className="flex w-full flex-col gap-4">
+          <FinanceView records={receptionRecords} />
         </div>
       </div>
     </div>
