@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Room } from '../types';
 import { fetchRooms, nightsBetween } from '../lib/rooms';
+import { whatsappHref } from '../lib/contact';
 import DateBar from '../components/DateBar';
 import RoomCard from '../components/RoomCard';
 import StatusChip from '../components/StatusChip';
+import { Skeleton } from '../components/ui/skeleton';
 
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
@@ -46,7 +48,14 @@ export default function PublicPage() {
           <nav className="hidden items-center gap-6 md:flex">
             <Link to="/" className="hover:underline">Back to Home</Link>
             <a className="hover:underline" href="#rooms">Rooms</a>
-            <a className="hover:underline" href="#contact">Contact</a>
+            <a
+              className="hover:underline"
+              href={whatsappHref('Hello Nangoma Safari Lodge, I have an enquiry.')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Contact
+            </a>
           </nav>
         </header>
 
@@ -73,7 +82,18 @@ export default function PublicPage() {
         </div>
 
         <section id="rooms" aria-busy={loading}>
-          {valid ? (
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 2xl:grid-cols-4 2xl:gap-6" aria-busy="true">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col gap-3 rounded-2xl border border-sand-line bg-sand-card p-4">
+                  <Skeleton className="h-40 w-full rounded-xl" />
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-9 w-full rounded-xl" />
+                </div>
+              ))}
+            </div>
+          ) : valid ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 2xl:grid-cols-4 2xl:gap-6">
               {rooms.map((room) => (
                 <RoomCard key={room.id} room={room} checkIn={checkIn} checkOut={checkOut} />

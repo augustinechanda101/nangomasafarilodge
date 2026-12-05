@@ -22,10 +22,10 @@ export default function LandingPage() {
           <p className="text-lg text-bark-muted">Please select your role to continue</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 2xl:gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 md:gap-5 2xl:gap-6">
           <Link
             to="/login?portal=staff"
-            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-bark p-6 transition-transform hover:scale-105 hover:shadow-lg"
+            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-primary p-6 transition-transform hover:scale-105 hover:shadow-lg"
           >
             <img src="/staff-icon.svg" alt="" className="h-10 w-10" />
             <h3 className="font-sans text-2xl font-semibold text-sand-card">Staff</h3>
@@ -33,15 +33,23 @@ export default function LandingPage() {
 
           <Link
             to="/login?portal=reception"
-            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-bark p-6 transition-transform hover:scale-105 hover:shadow-lg"
+            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-primary p-6 transition-transform hover:scale-105 hover:shadow-lg"
           >
             <img src="/reception-icon.svg" alt="" className="h-10 w-10" />
             <h3 className="font-sans text-2xl font-semibold text-sand-card">Reception</h3>
           </Link>
 
           <Link
+            to="/login?portal=restaurant"
+            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-primary p-6 transition-transform hover:scale-105 hover:shadow-lg"
+          >
+            <img src="/staff-icon.svg" alt="" className="h-10 w-10" />
+            <h3 className="font-sans text-2xl font-semibold text-sand-card">Bar &amp; Restaurant</h3>
+          </Link>
+
+          <Link
             to="/login?portal=gm"
-            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-bark p-6 transition-transform hover:scale-105 hover:shadow-lg"
+            className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl bg-primary p-6 transition-transform hover:scale-105 hover:shadow-lg"
           >
             <img src="/management-icon.svg" alt="" className="h-10 w-10" />
             <h3 className="font-sans text-2xl font-semibold text-sand-card">Management</h3>

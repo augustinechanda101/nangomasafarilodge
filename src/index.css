@@ -1,3 +1,36 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Skeleton shimmer behind images while they load.
+   Animates background-color only (not opacity) so the loaded image is never affected. */
+.img-loading {
+  animation: img-shimmer 2s ease-in-out infinite;
+}
+@keyframes img-shimmer {
+  0%, 100% { background-color: #e8e8e8; }
+  50% { background-color: #f7f7f7; }
+}
+
+/* Kill the browser's default yellow autofill background on inputs. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #3a2d1f !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Base styles for the public marketing pages (ported from the old site).
+   Staff/reception pages set their own bg/text, so this doesn't affect them. */
+body {
+  background-color: #ffffff;
+  color: #3a2d1f;
+  font-family: 'Montserrat', system-ui, sans-serif;
+}
