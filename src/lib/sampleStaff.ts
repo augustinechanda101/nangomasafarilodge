@@ -12,7 +12,7 @@ export const DAM_LODGE_ROOMS: GridRoom[] = [
   { name: 'Room 6', state: 'Checked in', type: 'Chalet', rate: 1500, location: 'Dam Lodge' },
   { name: 'Room 7', state: 'Available now', type: 'Family Room', rate: 2000, location: 'Dam Lodge' },
   { name: 'Room 8', state: 'Available', type: 'Standard Double', rate: 1300, location: 'Dam Lodge' },
-  { name: 'Room 9', state: 'Available', type: 'Standard Double', rate: 1300, location: 'Dam Lodge' },
+  { name: 'Room 9', state: 'Available', type: 'Family Room', rate: 2000, location: 'Dam Lodge' },
   { name: 'Room 10', state: 'Available', type: 'Family Room', rate: 2500, location: 'Dam Lodge' },
 ];
 

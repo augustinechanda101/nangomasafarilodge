@@ -1,4 +1,5 @@
 import type { Room } from '../types';
+import { whatsappHref } from './contact';
 
 const SAMPLE: Room[] = [
   { id: 1, number: '1', type: null, nightlyRate: null, status: 'available' },
@@ -27,7 +28,6 @@ const fmt = (d: string) =>
   new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export function whatsappLink(room: Room, checkIn: string, checkOut: string): string {
-  const number = import.meta.env.VITE_WHATSAPP_NUMBER ?? '';
   const text = `Hi, I'd like Room ${room.number} from ${fmt(checkIn)} to ${fmt(checkOut)}.`;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  return whatsappHref(text);
 }
