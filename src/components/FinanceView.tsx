@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import FinanceCard from './FinanceCard';
 import RecordsView from './RecordsView';
-import LoadingScreen from './LoadingScreen';
 import RecordDetailModal from './RecordDetailModal';
 import {
   fetchAreaReport,
@@ -550,7 +549,13 @@ export default function FinanceView({ records }: { records: BookingRecord[] }) {
 
   // First paint waits for the report fetches so the page doesn't flash
   // half-empty cards; later period switches keep the old data on screen.
-  if (!loaded) return <LoadingScreen />;
+  // (Compact spinner — the page header/logo is already on screen.)
+  if (!loaded)
+    return (
+      <div className="flex min-h-[20rem] items-center justify-center" aria-busy="true">
+        <span className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-ochre border-t-transparent" />
+      </div>
+    );
 
   const areaCards: { label: string; area: Area; col: string; isEvents: boolean }[] = areaReport
     ? [
