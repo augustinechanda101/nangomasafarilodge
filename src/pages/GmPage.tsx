@@ -5,7 +5,6 @@ import { useProfile } from '../lib/auth';
 import ActivityPanel from '../components/ActivityPanel';
 import FinanceView from '../components/FinanceView';
 import KpiCard from '../components/KpiCard';
-import LoadingScreen from '../components/LoadingScreen';
 import RecordsView from '../components/RecordsView';
 import RecordDetailModal from '../components/RecordDetailModal';
 import RevenueChart from '../components/RevenueChart';
@@ -56,8 +55,6 @@ export default function GmPage() {
       </div>
     );
   }
-  if (!data) return <LoadingScreen />;
-
   return (
     <div className="min-h-screen bg-sand font-sans text-bark">
       <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-6 lg:px-8">
@@ -93,14 +90,19 @@ export default function GmPage() {
           ))}
         </div>
 
-        {tab === 'overall' && (
-          <>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              {data.kpis.map((k) => <KpiCard key={k.label} kpi={k} />)}
+        {tab === 'overall' &&
+          (data ? (
+            <>
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                {data.kpis.map((k) => <KpiCard key={k.label} kpi={k} />)}
+              </div>
+              <RevenueChart data={data.revenue} months={data.revenueMonths} />
+            </>
+          ) : (
+            <div className="flex min-h-[20rem] items-center justify-center" aria-busy="true">
+              <span className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-ochre border-t-transparent" />
             </div>
-            <RevenueChart data={data.revenue} months={data.revenueMonths} />
-          </>
-        )}
+          ))}
 
         {tab === 'activity' && <ActivityPanel />}
 
