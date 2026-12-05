@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import FinanceView from '../components/FinanceView';
-import LoadingScreen from '../components/LoadingScreen';
 import { fetchRecords } from '../lib/data';
 import type { BookingRecord } from '../lib/staffTypes';
 import StaffHeader from '../components/StaffHeader';
@@ -16,8 +15,6 @@ export default function FinancePage() {
       .catch((e) => console.error('records fetch failed', e))
       .finally(() => setLoading(false));
   }, []);
-
-  if (loading) return <LoadingScreen />;
 
   // Reception money only — food & drink is an independent till, so F&B
   // charge rows and FOOD/RST/BAR/POS walk-in sales are filtered out here.
@@ -37,7 +34,13 @@ export default function FinancePage() {
         <StaffHeader role="Reception — Finance" who="[Receptionist name]" />
 
         <div className="flex w-full flex-col gap-4">
-          <FinanceView records={receptionRecords} />
+          {loading ? (
+            <div className="flex min-h-[20rem] items-center justify-center" aria-busy="true">
+              <span className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-ochre border-t-transparent" />
+            </div>
+          ) : (
+            <FinanceView records={receptionRecords} />
+          )}
         </div>
       </div>
     </div>
