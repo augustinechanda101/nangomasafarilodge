@@ -9,3 +9,14 @@ Thumbs.db
 .vercel
 .env*
 !.env.example
+
+# Local artifacts
+nul
+old version/
+moments-originals/
+scripts/test-*.webp
+public/**/*.jpg
+public/**/*.jpeg
+public/**/*.png
+public/**/*.webp
+!public/icons/**
