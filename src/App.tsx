@@ -19,6 +19,7 @@ import RestaurantPage from './pages/RestaurantPage';
 import ActivitiesPage from './pages/ActivitiesPage';
 import GalleryPage from './pages/GalleryPage';
 import ContactPage from './pages/ContactPage';
+import UpdatePrompt from './components/UpdatePrompt';
 import { RequireAuth } from './lib/auth';
 
 function App() {
@@ -46,6 +47,7 @@ function App() {
         <Route path="/gm" element={<RequireAuth roles={['gm']}><GmPage /></RequireAuth>} />
         <Route path="/gm/logs" element={<RequireAuth roles={['gm']}><GmLogsPage /></RequireAuth>} />
       </Routes>
+      <UpdatePrompt />
     </BrowserRouter>
   );
 }
