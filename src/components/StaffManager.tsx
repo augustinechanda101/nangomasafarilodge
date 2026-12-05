@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addStaff, deleteStaff, fetchStaffList, setStaffStatus, type StaffMember } from '../lib/data';
+import { addStaff, deleteStaff, fetchStaffList, resetStaffPassword, setStaffStatus, type StaffMember } from '../lib/data';
 
 const FIELD =
   'min-h-10 w-full rounded-xl border border-bark-field bg-sand-card px-3 text-sm text-bark focus-visible:outline focus-visible:outline-2 focus-visible:outline-ochre';
@@ -7,6 +7,7 @@ const LABEL = 'flex flex-col gap-1 text-[13px] text-bark-muted';
 
 const DEPARTMENTS = [
   { id: 'reception', label: 'Reception', role: 'reception', access: 'Full reception desk' },
+  { id: 'bar', label: 'Bar & Restaurant', role: 'restaurant', access: 'Menu + room bills' },
   { id: 'kitchen', label: 'Kitchen', role: 'staff', access: 'View-only schedule' },
   { id: 'security', label: 'Security', role: 'staff', access: 'View-only schedule' },
   { id: 'outdoor', label: 'Outdoor', role: 'staff', access: 'View-only schedule' },
@@ -27,8 +28,28 @@ export default function StaffManager() {
   const [busy, setBusy] = useState(false);
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [confirmResetId, setConfirmResetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+
+  // Reset a forgotten password back to the default — the staff member signs
+  // in with nangoma2026 and sets their own via the header menu
+  const resetPw = async (m: StaffMember) => {
+    if (confirmResetId !== m.id) {
+      setConfirmResetId(m.id);
+      return;
+    }
+    setConfirmResetId(null);
+    setRowBusy(m.id);
+    const err = await resetStaffPassword(m.id, 'nangoma2026');
+    setRowBusy(null);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError(null);
+    setSaved(`${m.name}'s password reset to the default (nangoma2026)`);
+  };
 
   const toggleStatus = async (m: StaffMember) => {
     setRowBusy(m.id);
@@ -101,7 +122,7 @@ export default function StaffManager() {
         <button
           type="button"
           onClick={openForm}
-          className="min-h-10 rounded-xl bg-ochre px-3.5 text-sm font-semibold text-sand-card hover:bg-bark-deep"
+          className="min-h-10 rounded-xl bg-ochre px-3.5 text-sm font-semibold text-sand-card hover:bg-primary/90"
         >
           {formOpen ? 'Close' : 'Add staff'}
         </button>
@@ -158,18 +179,22 @@ export default function StaffManager() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-11 w-fit rounded-xl bg-bark-deep px-4 text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-60"
+            className="min-h-11 w-fit rounded-xl bg-bark-deep px-4 text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-60"
           >
             {busy ? 'Saving…' : 'Save staff member'}
           </button>
         </form>
       )}
 
+      {/* Row-action feedback (reset/suspend/delete) shows even when the form is closed */}
+      {!formOpen && error && <p className="mt-3 rounded-xl bg-brick-chip px-3 py-2 text-sm font-semibold text-brick-ink">{error}</p>}
+      {!formOpen && saved && <p className="mt-3 rounded-xl bg-savanna-chip px-3 py-2 text-sm font-semibold text-savanna-ink">{saved}</p>}
+
       {loadError ? (
         <p className="mt-3 text-sm text-brick-ink">{loadError}</p>
       ) : staff === null ? (
         <div className="flex justify-center py-8">
-          <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+          <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
         </div>
       ) : visible.length === 0 ? (
         <p className="mt-3 text-sm text-bark-muted">
@@ -187,7 +212,7 @@ export default function StaffManager() {
                 {DEPT_LABEL[m.department] ?? m.department}
               </span>
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                m.status === 'approved' ? 'bg-savanna-chip text-savanna-ink' : 'bg-brick-chip text-brick-ink'
+                m.status === 'approved' ? 'bg-gray-600' : 'bg-gray-600'
               }`}>
                 {m.status === 'disabled' ? 'suspended' : m.status}
               </span>
@@ -198,8 +223,20 @@ export default function StaffManager() {
                 className="min-h-9 rounded-lg bg-bark-soft px-3 text-xs font-semibold text-bark hover:bg-sand-line disabled:opacity-60"
               >
                 {rowBusy === m.id
-                  ? <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-ochre border-t-transparent align-middle" />
+                  ? <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent align-middle" />
                   : m.status === 'disabled' ? 'Reinstate' : 'Suspend'}
+              </button>
+              <button
+                type="button"
+                onClick={() => resetPw(m)}
+                disabled={rowBusy === m.id}
+                className={`min-h-9 rounded-lg px-3 text-xs font-semibold disabled:opacity-60 ${
+                  confirmResetId === m.id
+                    ? 'bg-brick-ink text-sand-card hover:brightness-110'
+                    : 'bg-bark-soft text-bark hover:bg-sand-line'
+                }`}
+              >
+                {confirmResetId === m.id ? 'Confirm reset?' : 'Reset password'}
               </button>
               <button
                 type="button"
@@ -212,7 +249,7 @@ export default function StaffManager() {
                 }`}
               >
                 {rowBusy === m.id
-                  ? <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-sand-card border-t-transparent align-middle" />
+                  ? <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent align-middle" />
                   : confirmId === m.id ? 'Confirm delete?' : 'Delete'}
               </button>
             </div>

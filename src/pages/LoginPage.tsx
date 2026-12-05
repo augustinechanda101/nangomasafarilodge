@@ -11,6 +11,7 @@ const PORTALS = {
   staff: { title: 'Staff Login', label: 'Staff', home: '/staff' },
   reception: { title: 'Reception Login', label: 'Reception', home: '/reception' },
   gm: { title: 'Management Login', label: 'Management', home: '/gm' },
+  restaurant: { title: 'Bar & Restaurant Login', label: 'Bar & Restaurant', home: '/bar' },
 } as const;
 
 type PortalKey = keyof typeof PORTALS;
@@ -20,7 +21,7 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const portalParam = params.get('portal');
   const portal: PortalKey | null =
-    portalParam === 'staff' || portalParam === 'reception' || portalParam === 'gm' ? portalParam : null;
+    portalParam === 'staff' || portalParam === 'reception' || portalParam === 'gm' || portalParam === 'restaurant' ? portalParam : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -85,7 +86,10 @@ export default function LoginPage() {
       setBusy(false);
       return;
     }
-    navigate(role === 'gm' ? '/gm' : role === 'staff' ? '/staff' : '/reception', { replace: true });
+    navigate(
+      role === 'gm' ? '/gm' : role === 'staff' ? '/staff' : role === 'restaurant' ? '/bar' : '/reception',
+      { replace: true },
+    );
   };
 
   return (
@@ -134,7 +138,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-60"
+                className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-60"
               >
                 {busy ? 'Sending…' : 'Send reset link'}
               </button>
@@ -173,7 +177,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-60"
+                className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-60"
               >
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>

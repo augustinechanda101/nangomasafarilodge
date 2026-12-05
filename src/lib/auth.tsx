@@ -8,7 +8,7 @@ export interface Profile {
   id: string;
   name: string;
   email: string;
-  role: 'staff' | 'reception' | 'gm';
+  role: 'staff' | 'reception' | 'gm' | 'restaurant';
   status: string;
 }
 
@@ -65,7 +65,7 @@ export function useProfile(): Profile | null {
 
 // Redirects to /login without a session; bounces wrong roles to their own home page
 const homeFor = (role?: string) =>
-  role === 'gm' ? '/gm' : role === 'reception' ? '/reception' : '/staff';
+  role === 'gm' ? '/gm' : role === 'reception' ? '/reception' : role === 'restaurant' ? '/bar' : '/staff';
 
 export function RequireAuth({ children, roles }: { children: ReactNode; roles?: string[] }) {
   const { loading, session } = useSession();
@@ -77,7 +77,10 @@ export function RequireAuth({ children, roles }: { children: ReactNode; roles?: 
     if (loading) return;
     if (!session) {
       const portal =
-        location.pathname.startsWith('/reception') ? 'reception' : location.pathname.startsWith('/gm') ? 'gm' : 'staff';
+        location.pathname.startsWith('/reception') ? 'reception'
+          : location.pathname.startsWith('/gm') ? 'gm'
+          : location.pathname.startsWith('/bar') ? 'restaurant'
+          : 'staff';
       navigate(`/login?portal=${portal}`, { replace: true });
       return;
     }

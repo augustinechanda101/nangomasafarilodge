@@ -7,15 +7,18 @@ import FinanceView from '../components/FinanceView';
 import KpiCard from '../components/KpiCard';
 import LoadingScreen from '../components/LoadingScreen';
 import RecordsView from '../components/RecordsView';
+import RecordDetailModal from '../components/RecordDetailModal';
 import RevenueChart from '../components/RevenueChart';
 import StaffHeader from '../components/StaffHeader';
 import StaffManager from '../components/StaffManager';
+import PriceListManager from '../components/PriceListManager';
 import type { BookingRecord } from '../lib/staffTypes';
 
 const TABS = [
   { id: 'overall', label: 'Overall' },
   { id: 'finance', label: 'Finance' },
   { id: 'staff', label: 'Staff' },
+  { id: 'prices', label: 'Prices' },
   { id: 'activity', label: 'Activity' },
   { id: 'records', label: 'Records' },
 ] as const;
@@ -28,6 +31,7 @@ export default function GmPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('overall');
   const [records, setRecords] = useState<BookingRecord[] | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<number | null>(null);
 
   useEffect(() => {
     fetchGmData()
@@ -102,14 +106,23 @@ export default function GmPage() {
 
         {tab === 'staff' && <StaffManager />}
 
+        {tab === 'prices' && (
+          <div className="mx-auto w-full max-w-2xl">
+            <PriceListManager category="activity" canManage />
+          </div>
+        )}
+
         {tab === 'records' && (
           <section className="rounded-2xl border border-sand-line bg-sand-card p-4">
             {records === null ? (
               <div className="flex justify-center py-8">
-                <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+                <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
               </div>
             ) : (
-              <RecordsView records={records} />
+              <RecordsView
+                records={records}
+                onSelect={(r) => r.bookingId !== undefined && setSelectedBooking(r.bookingId)}
+              />
             )}
           </section>
         )}
@@ -117,15 +130,17 @@ export default function GmPage() {
         {tab === 'finance' && (
           records === null ? (
             <div className="flex justify-center py-8">
-              <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+              <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
             </div>
           ) : (
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-              <FinanceView records={records} />
-            </div>
+            <FinanceView records={records} />
           )
         )}
       </div>
+
+      {selectedBooking !== null && (
+        <RecordDetailModal bookingId={selectedBooking} onClose={() => setSelectedBooking(null)} />
+      )}
     </div>
   );
 }

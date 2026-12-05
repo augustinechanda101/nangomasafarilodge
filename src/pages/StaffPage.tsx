@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LOCATIONS } from '../lib/sampleStaff';
 import { fetchLocationsWithRooms, fetchWindowBars, type LocationWithRooms } from '../lib/data';
 import type { GridBar, GridRoom } from '../lib/staffTypes';
+import { blocksCoverDay } from '../lib/staffTypes';
 import RoomGrid from '../components/RoomGrid';
 import RoomDetailView from '../components/RoomDetailView';
 import MonthlyGrid from '../components/MonthlyGrid';
@@ -87,11 +88,16 @@ export default function StaffPage() {
   const [barsLoading, setBarsLoading] = useState(false);
   const lastWindowRef = useRef('');
 
-  // Availability per location for the current window, incl. family rooms
-  // (hold/maintenance/unavailable rooms are not bookable, so not free)
+  // Availability per location for the current window, incl. family rooms.
+  // A dated block only costs the room on days the block covers; a flagged
+  // room with no block rows stays out for the whole window.
+  const viewStartISO = viewMode === 'day' && activeDate ? activeDate : localISO(new Date());
+  const viewDays = Array.from({ length: isOneDay ? 1 : numColumns }, (_, i) =>
+    localISO(new Date(new Date(viewStartISO + 'T00:00:00').getTime() + i * 86_400_000)));
   const locationInfo = locations.map((l) => {
     const isFree = (r: GridRoom) =>
-      r.state === 'Available' && !bars.some((b) => {
+      (r.state === 'Available' || (!!r.blocks?.length && !viewDays.some((d) => blocksCoverDay(r.blocks, d))))
+      && !bars.some((b) => {
         const br = rooms[b.room - 1];
         if (!br) return false;
         return br.id !== undefined && r.id !== undefined ? br.id === r.id : br.name === r.name;
@@ -181,7 +187,7 @@ export default function StaffPage() {
             className={`min-h-10 rounded-xl px-4 text-sm font-semibold ${
               viewMode === 'today'
                 ? 'bg-bark-deep text-sand-card'
-                : 'bg-ochre text-sand-card hover:bg-bark-deep'
+                : 'bg-ochre text-sand-card hover:bg-primary/90'
             }`}
           >
             Today
@@ -290,7 +296,7 @@ export default function StaffPage() {
                       : (() => {
                           const info = locationInfo.find((x) => x.name === location);
                           return info
-                            ? `${info.free}/${info.total} free${info.familyTotal > 0 ? ` · Family ${info.familyFree}/${info.familyTotal}` : ''}`
+                            ? `${info.free}/${info.total} available${info.familyTotal > 0 ? ` · Family ${info.familyFree}/${info.familyTotal}` : ''}`
                             : '';
                         })()}
                   </span>
@@ -320,7 +326,7 @@ export default function StaffPage() {
                     <div key={g.name} className="flex flex-col gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-[11px] font-semibold uppercase tracking-wide text-bark-muted">{g.name}</h4>
-                        <span className="text-[11px] font-semibold text-savanna-ink">{info.free}/{info.total} free</span>
+                        <span className="text-[11px] font-semibold text-savanna-ink">{info.free}/{info.total} available</span>
                         {info.familyTotal > 0 && (
                           <span className="text-[11px] font-semibold text-ochre-ink">
                             Family {info.familyFree}/{info.familyTotal}
@@ -332,6 +338,7 @@ export default function StaffPage() {
                           <CompactDayGrid
                             rooms={g.rooms}
                             bars={g.bars}
+                            dayISO={viewStartISO}
                             onRoomClick={(roomNumber) => {
                               const room = g.rooms[roomNumber - 1];
                               setSelectedRoom({ name: room.name, number: roomNumber, room, bars: g.bars, dayLabels: [dayLabels[0]] });
@@ -366,7 +373,7 @@ export default function StaffPage() {
                     const info = locationInfo.find((x) => x.name === location);
                     return info ? (
                       <>
-                        <span className="text-[11px] font-semibold text-savanna-ink">{info.free}/{info.total} free</span>
+                        <span className="text-[11px] font-semibold text-savanna-ink">{info.free}/{info.total} available</span>
                         {info.familyTotal > 0 && (
                           <span className="text-[11px] font-semibold text-ochre-ink">
                             Family {info.familyFree}/{info.familyTotal}
@@ -381,6 +388,7 @@ export default function StaffPage() {
                     <CompactDayGrid
                       rooms={rooms}
                       bars={bars}
+                      dayISO={viewStartISO}
                       onRoomClick={(roomNumber) => {
                         const room = rooms[roomNumber - 1];
                         setSelectedRoom({ name: room.name, number: roomNumber, room, bars, dayLabels: [dayLabels[0]] });
@@ -392,12 +400,12 @@ export default function StaffPage() {
             )}
               {barsLoading && viewMode !== 'monthly' && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-sand/60">
-                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+                  <span className="inline-block h-8 w-8 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
                 </div>
               )}
             </div>
 
-            {(viewMode === 'today' || viewMode === 'day') && <Legend />}
+            {viewMode !== 'monthly' && <Legend />}
 
             {viewMode !== 'monthly' && <ActivityPanel />}
           </section>

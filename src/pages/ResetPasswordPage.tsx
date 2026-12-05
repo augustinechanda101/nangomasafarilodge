@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
         <h1 className="font-sans text-xl font-semibold">Set a new password</h1>
 
         {stage === 'checking' && (
-          <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+          <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
         )}
 
         {stage === 'invalid' && (
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-60"
             >
               {busy ? 'Saving…' : 'Save new password'}
             </button>

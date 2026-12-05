@@ -40,7 +40,7 @@ export default function LogsView({ date, onDateChange, logs, loading }: Props) {
         <div className="flex flex-col gap-2">
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+              <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
             </div>
           ) : logs.length === 0 ? (
             <p className="text-sm text-bark-muted">No activity logged on this date</p>

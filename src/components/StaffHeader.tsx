@@ -65,7 +65,7 @@ export default function StaffHeader({ role, who, locations, location, onLocation
 
   return (
     <header className="sticky top-0 z-30 -mx-4 bg-sand px-4 py-2 shadow-sm lg:-mx-8 lg:px-8">
-      <div className="relative flex items-start justify-center gap-3">
+      <div className="relative flex min-h-10 items-start justify-center gap-3 sm:min-h-20">
       {/* Role tag — top-left corner */}
       <div className="absolute left-0 top-0 flex items-center gap-2">
         <div className="h-[3px] w-10 bg-ochre" />
@@ -76,7 +76,7 @@ export default function StaffHeader({ role, who, locations, location, onLocation
         type="button"
         onClick={logout}
         aria-label="Log out"
-        className="-mt-4 cursor-pointer"
+        className="hidden cursor-pointer sm:-mt-4 sm:block"
       >
         <img
           src="/nangomalogo.webp"
@@ -177,7 +177,7 @@ export default function StaffHeader({ role, who, locations, location, onLocation
             <button
               type="submit"
               disabled={pwBusy}
-              className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-bark-deep text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-60"
             >
               {pwBusy ? 'Saving…' : 'Save new password'}
             </button>
