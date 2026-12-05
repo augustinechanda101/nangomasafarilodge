@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import type { BarKind, GridBar, GridRoom } from '../lib/staffTypes';
 
 const CHIP: Record<BarKind, string> = {
-  checkedIn: 'bg-bark-deep text-sand-card',
-  awaiting: 'bg-ochre-chip text-ochre-ink',
-  hold: 'bg-ochre text-sand-card',
-  overdue: 'bg-brick-ink text-sand-card',
-  inspect: 'bg-brick-chip text-brick-ink',
+  checkedIn: 'bg-yellow-400 text-black',
+  awaiting: 'bg-green-500 text-white',
+  hold: 'bg-gray-500 text-white',
+  overdue: 'bg-red-600 text-white',
+  inspect: 'bg-red-600 text-white',
 };
 
 const STATUS: Record<BarKind, string> = {
@@ -65,8 +65,18 @@ export default function BookingDetailModal({
     mode === 'hours'
       ? `${Math.floor(bar.start).toString().padStart(2, '0')}:00 – ${Math.ceil(bar.end).toString().padStart(2, '0')}:00`
       : `${dayLabels?.[bar.start] ?? `Day ${bar.start + 1}`} → ${
-          dayLabels?.[Math.min(bar.end, dayLabels?.length ?? 0) - 1] ?? `Day ${bar.end}`
+          dayLabels?.[Math.min(bar.end, (dayLabels?.length ?? 1) - 1)] ?? `Day ${bar.end + 1}`
         } (${bar.end - bar.start} ${bar.end - bar.start === 1 ? 'night' : 'nights'})`;
+
+  // Discount = list price (rate × nights across the invoice's rooms) minus
+  // what was actually charged — same formula as the booking form
+  const nights = bar.end - bar.start;
+  const expected = [bar, ...siblings].reduce(
+    (sum, b) => sum + (rooms[b.room - 1]?.rate ?? 0) * nights,
+    0,
+  );
+  const paid = bar.roomPaid ?? bar.amount;
+  const discount = expected > 0 && paid !== undefined ? expected - paid : 0;
 
   return (
     <div
@@ -124,6 +134,28 @@ export default function BookingDetailModal({
               <dd className="text-right">{detail}</dd>
             </div>
           )}
+          {discount > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-bark-muted">Discount given</dt>
+              <dd className="font-semibold text-green-600">−K{discount.toLocaleString()}</dd>
+            </div>
+          )}
+          {(bar.extrasTotal ?? 0) > 0 && (
+            <>
+              <div className="flex justify-between gap-3">
+                <dt className="text-bark-muted">Extras charged</dt>
+                <dd className="font-semibold">K{bar.extrasTotal!.toLocaleString()}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-bark-muted">Extras balance</dt>
+                <dd className="font-semibold">
+                  {(bar.extrasBalance ?? 0) > 0
+                    ? `K${bar.extrasBalance!.toLocaleString()} due`
+                    : 'Settled'}
+                </dd>
+              </div>
+            </>
+          )}
         </dl>
 
         {siblings.length > 0 && (
@@ -156,7 +188,7 @@ export default function BookingDetailModal({
                 className={`min-h-11 flex-1 rounded-xl px-3.5 text-sm font-semibold transition-colors ${
                   a.verb === 'release'
                     ? 'bg-bark-soft text-bark hover:bg-bark-off'
-                    : 'bg-ochre text-sand-card hover:bg-bark-deep'
+                    : 'bg-ochre text-sand-card hover:bg-primary/90'
                 }`}
               >
                 {a.label}

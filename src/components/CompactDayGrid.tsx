@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import type { BarKind, GridBar, GridRoom } from '../lib/staffTypes';
+import { blocksCoverDay } from '../lib/staffTypes';
 import BookingDetailModal from './BookingDetailModal';
 
 const BAR: Record<BarKind, string> = {
-  checkedIn: 'bg-bark-deep text-sand-card',
-  awaiting: 'bg-ochre-chip text-ochre-ink',
-  hold: 'bg-ochre text-sand-card',
-  overdue: 'bg-brick-ink text-sand-card',
-  inspect: 'bg-brick-chip text-brick-ink',
+  checkedIn: 'bg-yellow-400 text-black',
+  awaiting: 'bg-green-500 text-white',
+  hold: 'bg-gray-500 text-white',
+  overdue: 'bg-red-600 text-white',
+  inspect: 'bg-red-600 text-white',
 };
 
 interface Props {
@@ -16,10 +17,17 @@ interface Props {
   canAct?: boolean;
   onAction?: (verb: string, bar: GridBar) => void;
   onRoomClick?: (roomNumber: number) => void;
+  // Past-day view: show booking records only — no live states, no actions
+  recordsOnly?: boolean;
+  // The viewed calendar day (YYYY-MM-DD) — a dated block only shows its
+  // state chip on days the block actually covers
+  dayISO?: string;
 }
 
 // Compact one-day view: two rooms per row, each with its day bar
-export default function CompactDayGrid({ rooms, bars, canAct, onAction, onRoomClick }: Props) {
+export default function CompactDayGrid({ rooms, bars, canAct, onAction, onRoomClick, recordsOnly, dayISO }: Props) {
+  const today = new Date();
+  const day = dayISO ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const [activeBar, setActiveBar] = useState<GridBar | null>(null);
 
   const barForRoom = (roomNumber: number) =>
@@ -47,22 +55,34 @@ export default function CompactDayGrid({ rooms, bars, canAct, onAction, onRoomCl
                 <button
                   type="button"
                   onClick={() => setActiveBar(bar)}
-                  className={`flex-1 truncate rounded px-2 py-1.5 text-left text-xs font-semibold ${BAR[bar.kind]}`}
-                  title={bar.label}
+                  className={`min-w-0 flex-1 rounded px-2 py-1.5 text-left text-xs font-semibold ${BAR[bar.kind]}`}
+                  title={`${bar.label}${(bar.extrasTotal ?? 0) > 0 ? ` · Extras K${(bar.extrasTotal ?? 0).toLocaleString()} · Owes K${(bar.extrasBalance ?? 0).toLocaleString()}` : ''}`}
                 >
-                  {bar.label}
+                  <span className="block truncate">{bar.label}</span>
+                  {(bar.extrasTotal ?? 0) > 0 && (
+                    <span className="block truncate text-[9px] opacity-90">
+                      Extras K{bar.extrasTotal!.toLocaleString()}
+                      {(bar.extrasBalance ?? 0) > 0
+                        ? ` · owes K${bar.extrasBalance!.toLocaleString()}`
+                        : ' · settled'}
+                    </span>
+                  )}
                 </button>
-              ) : r.state !== 'Available' ? (
+              ) : recordsOnly ? (
+                <div className="flex-1 truncate rounded bg-gray-100 px-2 py-1.5 text-xs font-semibold text-gray-500">
+                  No record
+                </div>
+              ) : r.state !== 'Available' && (!r.blocks?.length || blocksCoverDay(r.blocks, day)) ? (
                 <div className={`flex-1 truncate rounded px-2 py-1.5 text-xs font-semibold ${
-                  r.state === 'hold' ? 'bg-ochre text-sand-card'
-                  : r.state === 'maintenance' ? 'bg-brick-chip text-brick-ink'
-                  : 'bg-bark-soft text-bark'
+                  r.state === 'hold' ? 'bg-gray-500 text-white'
+                  : r.state === 'maintenance' ? 'bg-blue-600 text-white'
+                  : 'bg-orange-500 text-white'
                 }`}>
                   {r.state === 'hold' ? 'On hold' : r.state === 'maintenance' ? 'Maintenance' : 'Unavailable'}
                 </div>
               ) : (
-                <div className="flex-1 truncate rounded bg-savanna-chip px-2 py-1.5 text-xs font-semibold text-savanna-ink">
-                  Free
+                <div className="flex-1 truncate rounded bg-green-100 px-2 py-1.5 text-xs font-semibold text-green-800">
+                  Available
                 </div>
               )}
             </div>
@@ -78,8 +98,8 @@ export default function CompactDayGrid({ rooms, bars, canAct, onAction, onRoomCl
           dayLabels={['Today']}
           allBars={bars}
           onSelectBar={setActiveBar}
-          canAct={canAct}
-          onAction={onAction}
+          canAct={recordsOnly ? undefined : canAct}
+          onAction={recordsOnly ? undefined : onAction}
           onClose={() => setActiveBar(null)}
         />
       )}

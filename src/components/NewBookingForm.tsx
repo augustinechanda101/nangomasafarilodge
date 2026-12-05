@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BookingDraft } from '../lib/staffTypes';
-import type { VacancyData } from '../lib/data';
+import { roomBlockState, type VacancyData } from '../lib/data';
 
 interface Props {
-  locations: { name: string; rooms: string[] }[];
+  locations: { name: string; rooms: { name: string; rate?: number }[] }[];
   initialLocation?: string;
   initialRoom?: string;
   initialDate?: string;
@@ -44,6 +44,27 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
 
   const locationRooms = locations.find((l) => l.name === d.location)?.rooms ?? [];
 
+  // Expected total = each selected room's nightly rate × nights. The amount
+  // field auto-fills with it; a hand-typed figure is treated as the charged
+  // (net) amount and the gap shows as the discount given.
+  const expectedTotal = d.rooms.reduce(
+    (sum, name) => sum + (locationRooms.find((r) => r.name === name)?.rate ?? 0) * d.nights,
+    0,
+  );
+  const expectedRef = useRef(0);
+  useEffect(() => {
+    setD((p) => {
+      const n = Number(p.amount);
+      if (p.amount.trim() === '' || n === expectedRef.current) {
+        return { ...p, amount: expectedTotal > 0 ? String(expectedTotal) : p.amount };
+      }
+      return p;
+    });
+    expectedRef.current = expectedTotal;
+  }, [expectedTotal]);
+  const chargedNum = Number(d.amount);
+  const discount = expectedTotal > 0 && Number.isFinite(chargedNum) ? expectedTotal - chargedNum : 0;
+
   // Locations load async — pick the first one (or the prefilled room's) once they arrive
   useEffect(() => {
     if (!d.location && locations.length > 0) {
@@ -61,19 +82,28 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
   const roomStatus = (roomName: string): 'free' | 'booked' | 'hold' | 'maintenance' | 'unavailable' => {
     const room = vacancy?.rooms.find((r) => r.locationName === d.location && r.number === roomName);
     if (!room) return 'free';
-    if (room.state !== 'ready') return room.state as 'hold' | 'maintenance' | 'unavailable';
-    if (!d.arrival || !vacancy) return 'free';
+    if (!d.arrival || !vacancy) return room.state !== 'ready' ? room.state as 'hold' | 'maintenance' | 'unavailable' : 'free';
     const arrival = new Date(d.arrival + 'T' + (d.arrivalTime || '14:00'));
     const checkoutDate = new Date(d.arrival + 'T00:00:00');
     checkoutDate.setDate(checkoutDate.getDate() + d.nights);
     checkoutDate.setHours(10, 0, 0, 0);
+    // A dated block only bars the overlapping window; a non-ready room with
+    // live block rows is bookable again once its window passes
+    const blocked = roomBlockState(vacancy.blocks, room.id, arrival, checkoutDate);
+    if (blocked) return blocked;
+    if (room.state !== 'ready' && !vacancy.blocks.some((b) => b.room_id === room.id)) {
+      return room.state as 'hold' | 'maintenance' | 'unavailable';
+    }
     const conflict = vacancy.stays.some(
       (s) => s.room_id === room.id && new Date(s.starts_at) < checkoutDate && new Date(s.ends_at) > arrival,
     );
     return conflict ? 'booked' : 'free';
   };
 
-  const canHold = d.guestName.trim() !== '' && d.arrival !== '' && d.nights >= 1 && d.rooms.length > 0;
+  const todayStr = localISO(new Date());
+  // A typed/pasted past date (or stale ?date= param) must never be bookable
+  const pastArrival = d.arrival !== '' && d.arrival < todayStr;
+  const canHold = d.guestName.trim() !== '' && d.arrival !== '' && !pastArrival && d.nights >= 1 && d.rooms.length > 0;
   const canSave = canHold && d.phone.trim() !== '' && Number(d.amount) > 0;
   const [saved, setSaved] = useState(false);
 
@@ -162,11 +192,12 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
           >
             <option value="" disabled>Select a room</option>
             {locationRooms.map((r) => {
-              const st = roomStatus(r);
-              const blocked = st !== 'free' && !d.rooms.includes(r);
+              const st = roomStatus(r.name);
+              const blocked = st !== 'free' && !d.rooms.includes(r.name);
               return (
-                <option key={r} value={r} disabled={blocked}>
-                  {r}{st !== 'free' ? ` — ${st === 'booked' ? 'booked for those dates' : st}` : ''}
+                <option key={r.name} value={r.name} disabled={blocked}>
+                  {r.name}{st !== 'free' ? ` — ${st === 'booked' ? 'booked for those dates' : st}` : ''}
+                  {r.rate ? ` · K${r.rate.toLocaleString()}/night` : ''}
                 </option>
               );
             })}
@@ -174,15 +205,15 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {locationRooms.map((r) => {
-              const st = roomStatus(r);
-              const on = d.rooms.includes(r);
+              const st = roomStatus(r.name);
+              const on = d.rooms.includes(r.name);
               const blocked = st !== 'free' && !on;
               return (
                 <button
-                  key={r}
+                  key={r.name}
                   type="button"
                   disabled={blocked}
-                  onClick={() => toggleRoom(r)}
+                  onClick={() => toggleRoom(r.name)}
                   className={`min-h-9 rounded-full px-3 text-xs font-semibold transition-colors ${
                     on
                       ? 'bg-bark-deep text-sand-card'
@@ -191,7 +222,8 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
                       : 'border border-bark-field bg-sand-card text-bark hover:bg-bark-soft'
                   }`}
                 >
-                  {r}{st !== 'free' ? ` · ${st}` : ''}
+                  {r.name}{st !== 'free' ? ` · ${st}` : ''}
+                  {r.rate ? ` · K${r.rate.toLocaleString()}` : ''}
                 </button>
               );
             })}
@@ -222,19 +254,22 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
             </button>
           </span>
         </span>
-        <input className={FIELD} type="date" value={d.arrival} onChange={(e) => set('arrival', e.target.value)} />
+        <input className={FIELD} type="date" min={todayStr} value={d.arrival} onChange={(e) => set('arrival', e.target.value)} />
+        {pastArrival && <span className="text-[11px] font-semibold text-red-600">Arrival date can't be in the past</span>}
       </label>
 
-      <label className={LABEL}>Arrival time (optional)
-        <input className={FIELD} type="time" value={d.arrivalTime ?? ''} onChange={(e) => set('arrivalTime', e.target.value)} />
-      </label>
       <div className={LABEL}>Check-out
         <div className="flex min-h-10 items-center rounded-xl bg-bark-soft px-2.5 text-sm font-semibold text-bark">
           {checkout || '10:00 AM on the last morning'}
         </div>
       </div>
 
-      <label className={LABEL}>Amount (K)
+      <div className={LABEL}>Amount (K) — expected
+        <div className="flex min-h-10 items-center rounded-xl bg-bark-soft px-2.5 text-sm font-semibold text-bark">
+          {expectedTotal > 0 ? `K${expectedTotal.toLocaleString()}` : '—'}
+        </div>
+      </div>
+      <label className={LABEL}>Amount charged (K)
         <input className={FIELD} inputMode="decimal" value={d.amount} onChange={(e) => set('amount', e.target.value)} />
       </label>
       <label className={LABEL}>Method
@@ -243,9 +278,18 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
         </select>
       </label>
 
-      <label className={LABEL}>Payment reference
-        <input className={FIELD} value={d.reference} onChange={(e) => set('reference', e.target.value)} />
-      </label>
+      <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        {discount > 0 && (
+          <span className="font-semibold text-green-600">Discount given −K{discount.toLocaleString()}</span>
+        )}
+        {discount < 0 && expectedTotal > 0 && (
+          <span className="font-semibold text-brick-ink">Charged K{Math.abs(discount).toLocaleString()} above the room rate</span>
+        )}
+        {discount === 0 && expectedTotal > 0 && chargedNum > 0 && (
+          <span className="text-bark-muted">Full price — no discount</span>
+        )}
+      </div>
+
       <label className={LABEL}>Invoice number
         <input className={FIELD} value={d.invoice} onChange={(e) => set('invoice', e.target.value)} />
       </label>
@@ -254,7 +298,7 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
         <button
           type="submit"
           disabled={!canSave || busy}
-          className="min-h-11 flex-1 rounded-xl bg-bark-deep px-3.5 text-sm font-semibold text-sand-card hover:bg-bark disabled:cursor-not-allowed disabled:bg-bark-off disabled:text-bark-offink"
+          className="min-h-11 flex-1 rounded-xl bg-bark-deep px-3.5 text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-bark-off disabled:text-bark-offink"
         >
           Save booking{d.rooms.length > 1 ? `s (${d.rooms.length} rooms)` : ''}
         </button>
@@ -270,7 +314,7 @@ export default function NewBookingForm({ locations, initialLocation, initialRoom
                 setTimeout(() => setSaved(false), 2500);
               }
             }}
-            className="min-h-11 flex-1 rounded-xl bg-ochre px-3.5 text-sm font-semibold text-sand-card hover:bg-bark-deep disabled:cursor-not-allowed disabled:bg-bark-off disabled:text-bark-offink"
+            className="min-h-11 flex-1 rounded-xl bg-ochre px-3.5 text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-bark-off disabled:text-bark-offink"
           >
             Book & check in{d.rooms.length > 1 ? ` (${d.rooms.length} rooms)` : ''}
           </button>

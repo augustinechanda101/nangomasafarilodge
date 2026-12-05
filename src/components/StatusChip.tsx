@@ -1,7 +1,7 @@
 import type { RoomStatus } from '../types';
 
 const STYLES: Record<RoomStatus, string> = {
-  available: 'bg-savanna-chip text-savanna-ink',
+  available: 'bg-gray-300',
   processing: 'bg-ochre-chip text-ochre-ink',
   booked: 'bg-brick-chip text-brick-ink',
 };

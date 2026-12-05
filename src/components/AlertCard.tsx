@@ -8,7 +8,14 @@ interface Props {
 
 export default function AlertCard({ item, onAction }: Props) {
   const [busy, setBusy] = useState(false);
-  const chip = item.tone === 'bad' ? 'bg-brick-chip text-brick-ink' : 'bg-ochre-chip text-ochre-ink';
+  const isBalance = item.kind === 'balance';
+  const chip = isBalance
+    ? 'bg-red-600 text-white'
+    : item.tone === 'bad'
+    ? 'bg-brick-chip text-brick-ink'
+    : item.tone === 'good'
+    ? 'bg-green-100 text-green-800'
+    : 'bg-ochre-chip text-ochre-ink';
 
   const act = async () => {
     setBusy(true);
@@ -34,9 +41,9 @@ export default function AlertCard({ item, onAction }: Props) {
         type="button"
         onClick={act}
         disabled={busy}
-        className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-bark-deep px-3.5 text-sm font-semibold text-sand-card hover:bg-bark disabled:opacity-70"
+        className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-bark-deep px-3.5 text-sm font-semibold text-sand-card hover:bg-primary/90 disabled:opacity-70"
       >
-        {busy && <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+        {busy && <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />}
         {item.action}
       </button>
     </div>

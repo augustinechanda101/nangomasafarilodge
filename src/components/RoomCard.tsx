@@ -35,7 +35,7 @@ export default function RoomCard({ room, checkIn, checkOut }: Props) {
             href={whatsappLink(room, checkIn, checkOut)}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${BTN} bg-bark-deep text-sand-card hover:bg-bark`}
+            className={`${BTN} bg-bark-deep text-sand-card hover:bg-primary/90`}
           >
             {room.status === 'processing' ? 'Enquire on WhatsApp' : 'Book on WhatsApp'}
           </a>

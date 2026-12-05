@@ -133,7 +133,7 @@ export default function BookingPage() {
           </p>
         )}
         <NewBookingForm
-          locations={locations.map((l) => ({ name: l.name, rooms: l.rooms.map((r) => r.name) }))}
+          locations={locations.map((l) => ({ name: l.name, rooms: l.rooms }))}
           initialLocation={initialLocation}
           initialRoom={initialRoom}
           initialDate={initialDate}

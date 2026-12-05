@@ -17,7 +17,10 @@ const PERIODS: { id: Period; label: string }[] = [
 
 // Desk activities with period tabs (Today / Last 7 days / Custom).
 // Scrolls within itself; the expand button opens it near-fullscreen.
-export default function ActivityPanel() {
+// When `fixedDate` is given the period tabs disappear and the panel shows
+// only that single day — used by the Day Report tab, where multi-day range
+// analysis belongs to Finance instead.
+export default function ActivityPanel({ fixedDate }: { fixedDate?: string }) {
   const [period, setPeriod] = useState<Period>('today');
   const [customFrom, setCustomFrom] = useState(localISO(new Date(Date.now() - 6 * 86_400_000)));
   const [customTo, setCustomTo] = useState(localISO(new Date()));
@@ -29,8 +32,8 @@ export default function ActivityPanel() {
   const weekStart = localISO(new Date(Date.now() - 6 * 86_400_000));
   const customValid = customFrom !== '' && customTo !== '' && customFrom <= customTo;
 
-  const from = period === 'today' ? today : period === 'week' ? weekStart : customValid ? customFrom : '';
-  const to = period === 'today' ? today : period === 'week' ? today : customValid ? customTo : '';
+  const from = fixedDate ?? (period === 'today' ? today : period === 'week' ? weekStart : customValid ? customFrom : '');
+  const to = fixedDate ?? (period === 'today' ? today : period === 'week' ? today : customValid ? customTo : '');
 
   useEffect(() => {
     let cancelled = false;
@@ -71,9 +74,11 @@ export default function ActivityPanel() {
   }, [expanded]);
 
   const periodLabel =
-    period === 'custom'
-      ? customValid ? `${customFrom} – ${customTo}` : 'custom (pick dates)'
-      : PERIODS.find((p) => p.id === period)!.label.toLowerCase();
+    fixedDate !== undefined
+      ? fixedDate === today ? 'today' : fixedDate
+      : period === 'custom'
+        ? customValid ? `${customFrom} – ${customTo}` : 'custom (pick dates)'
+        : PERIODS.find((p) => p.id === period)!.label.toLowerCase();
 
   const periodControls = (
     <div className="flex w-fit flex-wrap items-center gap-2 rounded-xl bg-bark-soft p-0.5">
@@ -142,31 +147,42 @@ export default function ActivityPanel() {
     <div className={`overflow-y-auto overscroll-contain ${tall ? 'mt-4 flex-1' : 'mt-3 min-h-0 flex-1'}`}>
       {sorted === null ? (
         <div className="flex justify-center py-8">
-          <span className="h-7 w-7 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
+          <span className="inline-block h-7 w-7 shrink-0 animate-spin rounded-full border-2 border-ochre border-t-transparent" />
         </div>
       ) : sorted.length === 0 ? (
         <p className="py-3 text-sm text-bark-muted">No activity in this period</p>
       ) : (
-        <div className="flex flex-col">
-          {sorted.map((e) => {
-            const m = e.text.match(/ — by (.+)$/);
-            const text = m ? e.text.replace(/ — by .+$/, '') : e.text;
-            const who = e.who ?? m?.[1];
-            return (
-              <div key={e.id} className="flex items-baseline gap-3 border-t border-sand-line py-2.5 first:border-t-0">
-                <span className="w-24 shrink-0 text-[13px] font-semibold text-bark-muted">
-                  {e.date === today ? 'Today' : e.date.slice(5)} {e.time}
-                </span>
-                <span className="text-sm">{text}</span>
-                {who && (
-                  <span className="ml-auto shrink-0 rounded-full bg-ochre-chip px-2.5 py-0.5 text-[11px] font-semibold text-ochre-ink">
-                    by {who}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 bg-sand-card">
+            <tr className="text-[11px] uppercase tracking-wide text-bark-muted">
+              <th className="w-28 py-1.5 pr-3 font-semibold">When</th>
+              <th className="py-1.5 pr-3 font-semibold">Activity</th>
+              <th className="py-1.5 text-right font-semibold">By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((e) => {
+              const m = e.text.match(/ — by (.+)$/);
+              const text = m ? e.text.replace(/ — by .+$/, '') : e.text;
+              const who = e.who ?? m?.[1];
+              return (
+                <tr key={e.id} className="border-t border-sand-line">
+                  <td className="whitespace-nowrap py-2.5 pr-3 align-baseline text-[13px] font-semibold text-bark-muted">
+                    {e.date === today ? 'Today' : e.date.slice(5)} {e.time}
+                  </td>
+                  <td className="py-2.5 pr-3 align-baseline">{text}</td>
+                  <td className="py-2.5 align-baseline text-right">
+                    {who && (
+                      <span className="rounded-full bg-ochre-chip px-2.5 py-0.5 text-[11px] font-semibold text-ochre-ink">
+                        by {who}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </div>
   );
@@ -175,9 +191,9 @@ export default function ActivityPanel() {
     <>
       <section className="flex h-[19rem] flex-col rounded-2xl border border-sand-line bg-sand-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-xl font-semibold">Activity — {periodLabel}</h3>
+          <h3 className="text-xl font-medium uppercase tracking-wide text-gray-900">Activity — {periodLabel}</h3>
           <div className="flex items-center gap-2">
-            {periodControls}
+            {!fixedDate && periodControls}
             <button
               type="button"
               onClick={() => setExpanded(true)}
@@ -201,9 +217,9 @@ export default function ActivityPanel() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-xl font-semibold">Activity — {periodLabel}</h3>
+              <h3 className="text-xl font-medium uppercase tracking-wide text-gray-900">Activity — {periodLabel}</h3>
               <div className="flex flex-wrap items-center gap-2">
-                {periodControls}
+                {!fixedDate && periodControls}
                 {sortControls}
                 <button
                   type="button"
