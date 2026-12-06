@@ -11,7 +11,7 @@ export default defineConfig({
         name: 'Nangoma Safari Lodge',
         short_name: 'Nangoma',
         description: 'Book rooms, dining and activities at Nangoma Safari Lodge',
-        start_url: '/',
+        start_url: '/portal',
         display: 'standalone',
         theme_color: '#644A40',
         background_color: '#F7F7F7',
